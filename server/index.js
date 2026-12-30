@@ -1,7 +1,8 @@
 import express from 'express'; import cors from 'cors'; import dotenv from 'dotenv'; import jwt from 'jsonwebtoken'; import bcrypt from 'bcryptjs'; import { z } from 'zod'; import { query, pool } from './db.js'; import {classifyDeviation,energyShortfall} from './calculations.js';
 dotenv.config(); const app=express(); const port=Number(process.env.PORT||4000); const secret=process.env.JWT_SECRET;
 if(!secret||secret.length<32)throw new Error('JWT_SECRET must be set to at least 32 characters; configure it in .env.');
-app.use(cors()); app.use(express.json({limit:'1mb'}));
+const corsOrigins=(process.env.CORS_ORIGINS||'http://localhost:5173,http://127.0.0.1:5173').split(',').map(origin=>origin.trim()).filter(Boolean);
+app.use(cors({origin(origin,callback){if(!origin||corsOrigins.includes(origin))return callback(null,true);return callback(new Error('Origin is not allowed by CORS.'));}})); app.use(express.json({limit:'1mb'}));
 const tokenFor=u=>jwt.sign({id:u.id,role:u.role,name:u.name,email:u.email},secret,{expiresIn:'12h'});
 function auth(req,res,next){try{const t=(req.headers.authorization||'').replace(/^Bearer /,'');if(!t)throw Error();req.user=jwt.verify(t,secret);next()}catch{res.status(401).json({error:'Please sign in to continue.'})}}
 const admin=(req,res,next)=>req.user?.role==='admin'?next():res.status(403).json({error:'Admin access is required for this action.'});

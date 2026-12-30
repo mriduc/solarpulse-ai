@@ -66,6 +66,20 @@ Rule thresholds can be adjusted with `WARNING_THRESHOLD_PCT` and `CRITICAL_THRES
 
 To serve the built client separately, run `npm run build`, then `npm start` for the API. In production, serve the built `dist/` through a static host or reverse proxy and route `/api` to Express. Configure TLS, a strong JWT secret, restricted CORS, database backups, and managed secrets for deployment.
 
+## Public demo deployment
+
+The repository includes `vercel.json` for the Vite static client and `railway.json` for the Express API. A low-cost split deployment is Vercel Hobby for the frontend and Railway Free for the API plus its MySQL service. Railway's Free plan includes a monthly usage credit and sleeps services when idle; it is suitable for an interview demo, not an uptime guarantee. If service usage exceeds the free allowance, Railway can pause workloads until the credit resets. Review current [Vercel Hobby limits](https://vercel.com/docs/plans/hobby) and [Railway pricing](https://docs.railway.com/pricing/faqs) before provisioning.
+
+1. Create a Railway project and add a MySQL service. Add the app service from this GitHub repository, with the root directory `/`, start command `npm start`, and health check `/api/health`. Keep the API and MySQL in the same Railway project so the API can use the MySQL private host.
+2. Set API variables in Railway's service settings: `PORT` is assigned by Railway; `NODE_ENV=production`; `JWT_SECRET` must be a new random value with at least 32 characters; `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, and `DB_NAME` should reference the MySQL service's private connection values. Set `CORS_ORIGINS` to the exact Vercel production origin once it is known (for example `https://your-project.vercel.app`). Do not set `DB_SERVER_PUBLIC_KEY` unless the provider supplies a trusted key file. Do not set an OpenAI key; the assistant works with the database-backed rules.
+3. Deploy the API and verify `https://<railway-domain>/api/health` returns `ok: true`. In the Railway API service, run the one-time command `npm run seed` against the new database. It creates the schema and deterministic demo rows only when the `users` table is empty. Confirm 3 plants, 18 inverters, 540 readings, 9 alerts, and 9 tickets before exposing the demo.
+4. Import the repository into Vercel as a Vite project. Use build command `npm run build`, output directory `dist`, and set `VITE_API_URL=https://<railway-domain>/api`. Deploy, then set Railway `CORS_ORIGINS` to the exact Vercel production origin and redeploy/restart the API.
+5. Verify the public health endpoint, sign in with the demo accounts below, and test the live flows. The seeded Admin credentials are public demo credentials: anyone who knows them can perform Admin actions against the demo database. Use only simulated data, never personal or customer data. Rotate/reseed the demo database if its state needs restoring.
+
+The frontend uses Vercel's SPA rewrite for browser routes. Local development remains unchanged: leave `VITE_API_URL` blank and Vite proxies `/api` to localhost. To deploy updates, push to `main`; Vercel and Railway can build from the connected repository. Check both provider deployment logs and the API health endpoint after each release. For a manual restart, use **Redeploy** in each provider dashboard; restart the Railway API after changing environment variables.
+
+Cloud provisioning is not automated by the repository. Do not put provider credentials in GitHub or in this file. The live public URL should be added here after an actual deployment has passed the live verification checklist.
+
 ## Demo logins
 
 Seed-only demo credentials (do not reuse for production):
